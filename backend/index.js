@@ -20,17 +20,15 @@ const PORT = process.env.PORT || 3050;
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
-// Connect to MongoDB
-mongoose
-  .connect(process.env.MONGO_URL)
-  .then(() => console.log("DB connected"))
-  .catch((err) => console.log("DB connection error:", err));
+const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+const frontendOrigin = new URL(frontendUrl).origin;
 
 // CORS — allow both local dev and deployed frontend
 const allowedOrigins = [
   "https://adtravelz-frontend.onrender.com",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  frontendOrigin,
 ];
 
 app.use(
@@ -72,8 +70,8 @@ app.post("/create-payment-intent", async (req, res) => {
         },
       ],
       mode: "payment",
-      success_url: `${process.env.FRONTEND_URL || "http://localhost:5173"}/success`,
-      cancel_url: `${process.env.FRONTEND_URL || "http://localhost:5173"}/booking-cancel`,
+      success_url: `${frontendUrl}/success`,
+      cancel_url: `${frontendUrl}/booking-cancel`,
     });
 
     res.status(200).json({ url: session.url });
@@ -157,7 +155,21 @@ app.get("/", (req, res) => {
   res.send("Welcome to the AdTravelz API!");
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+// Start serving requests only after MongoDB is reachable.
+const startServer = async () => {
+  if (!process.env.MONGO_URL) {
+    throw new Error("MONGO_URL must be set before starting the API");
+  }
+
+  await mongoose.connect(process.env.MONGO_URL);
+  console.log("DB connected");
+
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+};
+
+startServer().catch((error) => {
+  console.error("Unable to start API:", error);
+  process.exitCode = 1;
 });
