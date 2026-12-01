@@ -3,6 +3,7 @@ import { FaStar } from "react-icons/fa6";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext";
 import { v4 as uuidv4 } from 'uuid';
+import BASE_URL, { API_ORIGIN } from "../../utils/config";
 const Booking = ({ price, title, reviewsArray, avgRating,id }) => {
   const currentDate = new Date().toISOString().split("T")[0];
   const { user } = useContext(AuthContext);
@@ -42,7 +43,7 @@ const Booking = ({ price, title, reviewsArray, avgRating,id }) => {
 
     try {
       // Call backend to create a Stripe session
-      const response = await fetch(`http://localhost:3050/create-payment-intent`, {
+      const response = await fetch(`${API_ORIGIN}/create-payment-intent`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -58,7 +59,7 @@ const Booking = ({ price, title, reviewsArray, avgRating,id }) => {
 
       if (response.ok && result.url) {
         // Redirect to Stripe's Checkout page
-        await fetch(`http://localhost:3050/api/booking`, {
+        await fetch(`${BASE_URL}/booking`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
